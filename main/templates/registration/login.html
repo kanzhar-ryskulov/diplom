@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Вход — EduPage{% endblock %}
-{% block content %}<div class="row justify-content-center"><div class="col-md-6 col-lg-4"><div class="card app-card"><div class="card-body p-4">
-  <h1 class="h3 mb-4">Вход в EduPage</h1><form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% block content %}<div class="row justify-content-center py-4"><div class="col-md-6 col-lg-4"><div class="welcome-panel mb-4 text-center"><span class="quick-icon mx-auto mb-3"><i class="bi bi-mortarboard-fill"></i></span><h1>EduPage</h1><p class="mx-auto">Школьная жизнь и учёба в одном месте.</p></div><div class="card app-card"><div class="card-body p-4">
+  <h2 class="h4 mb-4">Вход в систему</h2><form method="post">{% csrf_token %}{{ form.non_field_errors }}
   {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
   <button class="btn btn-outline-primary w-100" type="submit">Войти</button></form>
 </div></div></div></div>{% endblock %}

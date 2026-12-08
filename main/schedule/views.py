@@ -2,6 +2,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from accounts.utils import parse_positive_pk
 from school.models import SchoolClass, Student, Teacher
 from .forms import LessonForm
 from .models import Lesson
@@ -33,8 +34,8 @@ class ScheduleListView(LoginRequiredMixin, ListView):
                 return queryset.none()
         else:
             return queryset.none()
-        class_id = self.request.GET.get("class")
-        teacher_id = self.request.GET.get("teacher")
+        class_id = parse_positive_pk(self.request.GET.get("class"))
+        teacher_id = parse_positive_pk(self.request.GET.get("teacher"))
         if class_id and is_admin(user):
             queryset = queryset.filter(school_class_id=class_id)
         if teacher_id and is_admin(user):

@@ -1,6 +1,116 @@
 {% extends "base.html" %}
-{% block title %}Профиль — EduPage{% endblock %}
-{% block content %}<div class="row justify-content-center"><div class="col-lg-7"><div class="card app-card"><div class="card-body p-4">
-  <h1 class="h3">Профиль</h1><p class="text-secondary">Роль: {{ user.get_role_display }}</p>
-  <form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "partials/form_fields.html" with form=form %}<button class="btn btn-outline-primary" type="submit">Сохранить</button></form>
-</div></div></div></div>{% endblock %}
+{% block title %}{% if user.role == 'student' %}Кабинет ученика{% else %}Главная{% endif %} — EduPage{% endblock %}
+{% block content %}
+{% if user.role == 'admin' or user.is_superuser %}
+  <section class="admin-welcome">
+    <div class="admin-welcome-copy"><span class="admin-eyebrow"><i class="bi bi-shield-check me-2"></i>ПАНЕЛЬ АДМИНИСТРАТОРА</span><h1>Здравствуйте, {{ user.first_name|default:user.username }}!</h1><p>Управляйте школьными аккаунтами и быстро переходите к нужному разделу.</p></div>
+    <div class="admin-welcome-mark"><i class="bi bi-buildings"></i></div>
+  </section>
+
+  {% if dashboard_stats %}<section class="admin-stats" aria-label="Сводка школы">{% for stat in dashboard_stats %}<div class="admin-stat"><span class="admin-stat-icon {{ stat.color }}"><i class="bi {{ stat.icon }}"></i></span><span><strong>{{ stat.value }}</strong><small>{{ stat.label }}</small></span></div>{% endfor %}</section>{% endif %}
+
+  <div class="admin-section-heading"><div><span class="admin-eyebrow-light">ОСНОВНЫЕ ДЕЙСТВИЯ</span><h2>Ученики и учителя</h2><p>Создавайте учётные записи и находите нужных людей.</p></div></div>
+  <section class="admin-management-grid">
+    <article class="admin-management-card admin-students-card">
+      <div class="admin-card-art"><span class="admin-card-icon"><i class="bi bi-people-fill"></i></span><span class="admin-card-number">01</span></div>
+      <div class="admin-card-copy"><span class="admin-eyebrow-light">УЧЕБНЫЙ СОСТАВ</span><h3>Ученики</h3><p>Добавляйте учеников, назначайте им класс и обновляйте данные аккаунта.</p>
+        <div class="admin-card-actions"><a class="btn btn-primary" href="{% url 'student-list' %}"><i class="bi bi-search me-2"></i>Открыть список</a><a class="admin-add-link" href="{% url 'student-create' %}"><i class="bi bi-plus-circle me-1"></i>Добавить ученика</a></div>
+      </div>
+    </article>
+    <article class="admin-management-card admin-teachers-card">
+      <div class="admin-card-art"><span class="admin-card-icon"><i class="bi bi-person-workspace"></i></span><span class="admin-card-number">02</span></div>
+      <div class="admin-card-copy"><span class="admin-eyebrow-light">ПЕДАГОГИЧЕСКИЙ СОСТАВ</span><h3>Учителя</h3><p>Создавайте аккаунты педагогов, назначайте предметы и классы.</p>
+        <div class="admin-card-actions"><a class="btn btn-primary" href="{% url 'teacher-list' %}"><i class="bi bi-search me-2"></i>Открыть список</a><a class="admin-add-link" href="{% url 'teacher-create' %}"><i class="bi bi-plus-circle me-1"></i>Добавить учителя</a></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="admin-other-section"><div class="admin-section-heading compact"><div><span class="admin-eyebrow-light">ИНСТРУМЕНТЫ</span><h2>Другие разделы</h2></div></div><div class="admin-other-links">
+    <a href="{% url 'class-list' %}"><i class="bi bi-diagram-3"></i><span>Классы</span><i class="bi bi-arrow-up-right"></i></a>
+    <a href="{% url 'subject-list' %}"><i class="bi bi-book"></i><span>Предметы</span><i class="bi bi-arrow-up-right"></i></a>
+    <a href="{% url 'user-list' %}"><i class="bi bi-person-vcard"></i><span>Все аккаунты</span><i class="bi bi-arrow-up-right"></i></a>
+    <a href="{% url 'schedule-list' %}"><i class="bi bi-calendar-week"></i><span>Расписание</span><i class="bi bi-arrow-up-right"></i></a>
+    <a href="{% url 'grade-list' %}"><i class="bi bi-journal-check"></i><span>Журнал оценок</span><i class="bi bi-arrow-up-right"></i></a>
+    <a href="{% url 'attendance-list' %}"><i class="bi bi-clipboard2-check"></i><span>Посещаемость</span><i class="bi bi-arrow-up-right"></i></a>
+  </div></section>
+
+  <details class="card app-card admin-settings">
+    <summary><span><i class="bi bi-gear me-2"></i>Настройки моего аккаунта</span><i class="bi bi-chevron-down details-chevron"></i></summary>
+    <div class="card-body p-4"><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "partials/form_fields.html" with form=form %}<button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Сохранить</button></form></div>
+  </details>
+
+{% elif user.role == 'student' %}
+  <section class="welcome-panel student-welcome">
+    <div>
+      <span class="welcome-eyebrow">ЛИЧНЫЙ КАБИНЕТ</span>
+      <h1>Привет, {{ user.first_name|default:user.username }}!</h1>
+      {% if student_class %}<p>Твой класс: <strong>{{ student_class }}</strong>. Здесь собраны оценки, посещаемость и расписание.</p>{% else %}<p>Здесь будут собраны оценки, посещаемость и расписание.</p>{% endif %}
+    </div>
+    {% if student_class %}<span class="class-chip"><i class="bi bi-people me-2"></i>{{ student_class }}</span>{% endif %}
+  </section>
+
+  {% if student_summary %}
+    <section class="student-metrics" aria-label="Мои показатели">
+      <div class="metric-card metric-blue"><span class="metric-icon"><i class="bi bi-mortarboard"></i></span><span class="metric-value">{% if student_summary.average %}{{ student_summary.average|floatformat:1 }}{% else %}—{% endif %}</span><span class="metric-label">Средний балл</span></div>
+      <div class="metric-card metric-teal"><span class="metric-icon"><i class="bi bi-journal-check"></i></span><span class="metric-value">{{ student_summary.grades_count }}</span><span class="metric-label">Оценок</span></div>
+      <div class="metric-card metric-violet"><span class="metric-icon"><i class="bi bi-check2-circle"></i></span><span class="metric-value">{{ student_summary.present_count }}</span><span class="metric-label">Посещено</span></div>
+      <div class="metric-card metric-amber"><span class="metric-icon"><i class="bi bi-calendar-x"></i></span><span class="metric-value">{{ student_summary.absent_count }}</span><span class="metric-label">Пропусков</span></div>
+    </section>
+
+    <section class="student-overview">
+      <div class="card app-card student-schedule-card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3"><div><span class="card-kicker">СЕГОДНЯ</span><strong class="d-block">Расписание уроков</strong></div><a class="btn btn-sm btn-outline-primary" href="{% url 'schedule-list' %}">Вся неделя</a></div>
+        <div class="list-group list-group-flush">
+          {% for lesson in today_lessons %}
+            <div class="list-group-item student-lesson"><span class="lesson-time">{{ lesson.time_start|time:"H:i" }}<small>{{ lesson.time_end|time:"H:i" }}</small></span><span class="lesson-info"><strong>{{ lesson.subject }}</strong><small>{{ lesson.teacher }}</small></span><i class="bi bi-chevron-right lesson-chevron"></i></div>
+          {% empty %}<div class="empty-state"><span class="empty-icon"><i class="bi bi-calendar2-check"></i></span><strong>Сегодня уроков нет</strong><span>Можно отдохнуть или посмотреть расписание на неделю.</span><a href="{% url 'schedule-list' %}">Открыть расписание</a></div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="card app-card attendance-card attendance-card--student">
+        <div class="card-header bg-white py-3"><span class="card-kicker">ПОСЕЩАЕМОСТЬ</span><strong class="d-block">Мои отметки</strong></div>
+        <div class="card-body">
+          <div class="attendance-number"><i class="bi bi-check-circle-fill"></i><span>{{ student_summary.present_count }}</span></div>
+          <p class="text-secondary mb-3">уроков посещено</p>
+          <a class="btn btn-light w-100" href="{% url 'attendance-list' %}">История посещений <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="card app-card student-grades-card">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3"><div><span class="card-kicker">УСПЕВАЕМОСТЬ</span><strong class="d-block">Последние оценки</strong></div><a class="btn btn-sm btn-outline-primary" href="{% url 'grade-list' %}">Все оценки</a></div>
+      <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Предмет</th><th>Дата</th><th class="text-end">Оценка</th></tr></thead><tbody>
+        {% for grade in latest_grades %}<tr><td><span class="subject-dot"></span>{{ grade.subject }}</td><td>{{ grade.date|date:"d.m.Y" }}</td><td class="text-end"><span class="grade-mark {% if grade.value >= 4 %}grade-good{% else %}grade-needs-work{% endif %}">{{ grade.value }}</span></td></tr>{% empty %}<tr><td colspan="3" class="text-center text-secondary py-4">Оценок пока нет</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+
+    <details class="card app-card student-profile-settings">
+      <summary><span><i class="bi bi-person-gear me-2"></i>Настройки профиля</span><i class="bi bi-chevron-down details-chevron"></i></summary>
+      <div class="card-body p-4"><p class="text-secondary">Измени контактные данные или фотографию профиля.</p><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "partials/form_fields.html" with form=form %}<button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Сохранить</button></form></div>
+    </details>
+  {% else %}
+    <div class="card app-card mt-4"><div class="card-body py-4"><div class="d-flex gap-3 align-items-start"><i class="bi bi-info-circle text-primary fs-4"></i><div><strong>Профиль ученика ещё не привязан</strong><p class="text-secondary mb-0">Попроси администратора школы связать учётную запись с классом.</p></div></div></div></div>
+  {% endif %}
+
+{% else %}
+  <section class="welcome-panel">
+    <h1>Здравствуйте, {{ user.first_name|default:user.username }}!</h1>
+    <p>Всё важное о школьной жизни — в одном месте. Выберите раздел, чтобы продолжить.</p>
+    <span class="role-pill"><i class="bi bi-person-badge me-2"></i>{{ user.get_role_display }}</span>
+  </section>
+
+  {% if dashboard_stats %}<section class="row g-3 mt-1" aria-label="Сводка">{% for stat in dashboard_stats %}<div class="col-6 col-xl-3"><div class="metric-card"><span class="metric-icon {{ stat.color }}"><i class="bi {{ stat.icon }}"></i></span><span class="metric-value">{{ stat.value }}</span><span class="metric-label">{{ stat.label }}</span></div></div>{% endfor %}</section>{% endif %}
+
+  <h2 class="section-title">Быстрый доступ</h2>
+  <div class="row g-3">
+    <div class="col-md-6 col-xl-4"><a class="quick-link" href="{% url 'grade-list' %}"><span class="quick-icon"><i class="bi bi-journal-check"></i></span><span><strong>Оценки</strong><small>Просмотр журнала и выставление оценок</small></span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="quick-link" href="{% url 'attendance-list' %}"><span class="quick-icon"><i class="bi bi-clipboard2-check"></i></span><span><strong>Посещаемость</strong><small>Отметки по вашим классам и предметам</small></span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="quick-link" href="{% url 'schedule-list' %}"><span class="quick-icon"><i class="bi bi-calendar-week"></i></span><span><strong>Расписание</strong><small>Ваши уроки на учебной неделе</small></span></a></div>
+  </div>
+
+  <section class="profile-edit-section">
+    <div class="page-heading"><h2 class="h4 mb-1">Личный профиль</h2><p>Обновите контактные данные или фотографию.</p></div>
+    <div class="card app-card"><div class="card-body p-4"><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "partials/form_fields.html" with form=form %}<button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Сохранить профиль</button></form></div></div>
+  </section>
+{% endif %}
+{% endblock %}

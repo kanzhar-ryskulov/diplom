@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Данные для входа — EduPage{% endblock %}
+{% block content %}
+<section class="welcome-panel student-welcome">
+  <div><span class="welcome-eyebrow">НАСТРОЙКИ АККАУНТА</span><h1>Логин и пароль</h1><p>Обновите данные, которые используете для входа в личный кабинет.</p></div>
+</section>
+<section class="card app-card mt-4" style="max-width: 720px">
+  <div class="card-body p-4 p-md-5">
+    <div class="alert alert-info"><i class="bi bi-shield-lock me-2"></i>Для подтверждения изменений введите текущий пароль. Новый пароль можно оставить пустым, если меняете только логин.</div>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with form=form %}
+      <div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Сохранить изменения</button><a class="btn btn-outline-secondary" href="{% url 'profile' %}">Вернуться в кабинет</a></div>
+    </form>
+  </div>
+</section>
+{% endblock %}
