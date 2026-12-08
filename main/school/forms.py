@@ -1,5 +1,7 @@
 """ModelForm для управления школьными справочниками."""
 from django import forms
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from accounts.models import User
 from .models import SchoolClass, Student, Subject, Teacher
 
@@ -62,6 +64,21 @@ class TeacherForm(forms.Form):
             raise forms.ValidationError("Этот логин уже используется.")
         return username
 
+    def clean_password(self):
+        password = self.cleaned_data.get("password")
+        if password:
+            user = self.instance.user if self.instance else User(
+                username=self.cleaned_data.get("username", ""),
+                first_name=self.cleaned_data.get("first_name", ""),
+                last_name=self.cleaned_data.get("last_name", ""),
+                email=self.cleaned_data.get("email", ""),
+            )
+            try:
+                validate_password(password, user=user)
+            except ValidationError as error:
+                raise forms.ValidationError(error.messages) from error
+        return password
+
     def save(self):
         data = self.cleaned_data
         if self.instance:
@@ -117,6 +134,21 @@ class StudentForm(forms.Form):
         if users.exists():
             raise forms.ValidationError("Этот логин уже используется.")
         return username
+
+    def clean_password(self):
+        password = self.cleaned_data.get("password")
+        if password:
+            user = self.instance.user if self.instance else User(
+                username=self.cleaned_data.get("username", ""),
+                first_name=self.cleaned_data.get("first_name", ""),
+                last_name=self.cleaned_data.get("last_name", ""),
+                email=self.cleaned_data.get("email", ""),
+            )
+            try:
+                validate_password(password, user=user)
+            except ValidationError as error:
+                raise forms.ValidationError(error.messages) from error
+        return password
 
     def save(self):
         data = self.cleaned_data
